@@ -1,12 +1,12 @@
-// 한 번 받은 게임은 저장해 두고 인터넷 없이도 연다. vc2c816d77c은 web/build.py가 채운다
-const VERSION = 'vc2c816d77c';
+// 한 번 받은 게임은 저장해 두고 인터넷 없이도 연다. v7e5fb22f75은 web/build.py가 채운다
+const VERSION = 'v7e5fb22f75';
 const NAME = 'neeyu-' + VERSION;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
 	for (const key of await caches.keys()) if (key.startsWith('neeyu-') && key !== NAME) await caches.delete(key);
 	await self.clients.claim();
 	const cache = await caches.open(NAME); // 첫 방문에서 페이지가 이미 받은 것도 저장한다. 브라우저가 갖고 있으면 다시 내려받지 않는다
-	for (const file of ["./", "vc2c816d77c/neeyu.audio.position.worklet.js", "vc2c816d77c/neeyu.audio.worklet.js", "vc2c816d77c/neeyu.js", "vc2c816d77c/neeyu.pck", "vc2c816d77c/neeyu.wasm", "paper.jpg", "logo.webp", "manifest.webmanifest", "icon-192.png"]) if (!(await cache.match(file))) await cache.add(file).catch(() => {});
+	for (const file of ["./", "v7e5fb22f75/neeyu.audio.position.worklet.js", "v7e5fb22f75/neeyu.audio.worklet.js", "v7e5fb22f75/neeyu.js", "v7e5fb22f75/neeyu.pck", "v7e5fb22f75/neeyu.wasm", "paper.jpg", "logo.webp", "manifest.webmanifest", "icon-192.png"]) if (!(await cache.match(file))) await cache.add(file).catch(() => {});
 })()));
 self.addEventListener('fetch', (e) => {
 	const url = new URL(e.request.url);
