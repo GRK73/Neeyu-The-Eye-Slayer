@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>/*NAME*/ 동작 미리보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1f1b2b;color:#f3f0fa;font:16px/1.5 "Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px}
+#stage{position:relative;width:min(100%,980px,92vh);aspect-ratio:1400/1080;flex:none;border-radius:12px;overflow:hidden;background:linear-gradient(#cfd6e6 0 86%,#8f94ad 86% 87%,#a9aec4 87%)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #5b4f7d;background:#2f2942;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#c81e3a;border-color:#ff8ba0}
+button:focus-visible,input:focus-visible{outline:3px solid #ffcf3f}label{display:flex;gap:8px;align-items:center}
+#bar{width:min(100%,980px,92vh);height:44px;flex:none;border-radius:8px;background:#2f2942}
+</style></head><body>
+<div id="stage"><canvas id="sh" width="1400" height="1080"></canvas><canvas id="gl" width="1400" height="1080"></canvas><canvas id="ov" width="1400" height="1080"></canvas></div>
+<canvas id="bar" width="980" height="44" aria-label="프레임 막대: 노랑 준비, 빨강 판정, 회색 버티기와 복귀, 초록부터 다음 동작으로 끊을 수 있음"></canvas>
+<div class="row" id="weapons"></div><div class="row" id="anims"></div>
+<div class="row"><button id="play" aria-pressed="false">멈춤</button><button id="prev">◀ 1프레임</button><button id="next">1프레임 ▶</button><button id="bones" aria-pressed="false">뼈대 보기</button><button id="flip" aria-pressed="false">오른쪽 보기</button><label><input id="stop" type="checkbox" checked>타격 멈춤</label><label>속도 <input id="spd" type="range" min="0.1" max="1.5" step="0.1" value="1"></label></div>
+<script>/*DATA*/</script><script>/*RIG*/</script><script>/*PLAYER*/</script>
+<script>
+const $=i=>document.getElementById(i); let P,bones=false,paused=false,combo=-1,freeze=0;
+function render(){
+  const f0=P.t*60,li=(RIG.lift||{})[P.anim]||0,up=Array.isArray(li)?li[2]*(1-(1-Math.max(0,Math.min(1,(f0-li[0])/(li[1]-li[0]))))**2):li;   // 공중 동작은 띄워서 보여 준다(게임에서는 엔진이 띄운다)
+  P.view=RIG.view.map((q,i)=>i===1?q+up:q); P.draw({ghost:bones}); $("gl").style.opacity=P.fade; const W=1400,H=1080,s=$("sh").getContext("2d"),o=$("ov").getContext("2d"); s.clearRect(0,0,W,H);o.clearRect(0,0,W,H);
+  const v=RIG.view,k=W/v[2],h=Math.max(-300,-up+Math.min(0,P.pos("hip")[1]-RIG.bones.hip[2])),x=(P.pos("hip")[0]-v[0])*k,y=(RIG.ground+2-v[1])/v[3]*H;
+  if(P.anim==="run"){P.dist=((P.cyc||0)*ANIMS.run.dur+P.t)*RIG.speed;for(let i=0;i<12;i++){const g=260,wx=((P.dist+i*g)%(g*12))-g*3,X=(wx-v[0])*k; s.fillStyle="#7a7f99";s.fillRect(X,(RIG.ground+34-v[1])/v[3]*H,60*k,7);}}
+  s.globalAlpha=.24;s.beginPath();s.ellipse(x,y,190*k*(1+h/420),20*k,0,0,7);s.fillStyle="#1d1430";s.fill();s.globalAlpha=1; P.overlay(o,W,H,bones);
+  const A=ANIMS[P.anim],e=A.events,c=$("bar").getContext("2d"),n=Math.round(A.dur*60),w=980/n,f=Math.min(n-1,Math.floor(P.t*60+.01)); c.clearRect(0,0,980,44);
+  for(let i=0;i<n;i++){c.fillStyle=e.hit_on!=null&&i>=e.hit_on&&i<e.hit_off||i===e.slam?"#e8253f":e.hit_on!=null&&i<e.hit_on?"#e8b730":e.cancel!=null&&i>=e.cancel?"#3fae74":"#6b6486";c.fillRect(i*w+.5,8,w-1,20);} c.fillStyle="#fff";c.fillRect(f*w,2,Math.max(3,w-1),32);c.font="12px Malgun Gothic";c.fillText(`${f} / ${n}`,4,42);
+}
+window.shot=(w,h,label,type="image/png")=>{render();const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#cfd6e6";x.fillRect(0,0,w,h);x.fillStyle="#a9aec4";x.fillRect(0,h*.865,w,h);for(const i of ["sh","gl","ov"])x.drawImage($(i),0,0,w,h);if(label){x.font="bold 22px Malgun Gothic";x.fillStyle="#2a2133";x.fillText(label,12,28);}return c.toDataURL(type,.93);};
+window.setBones=v=>bones=v;
+function go(a){P.set(a);P.cyc=0;freeze=0;}
+function pick(b,a){combo=a==="combo"?0:-1;go(a==="combo"?COMBO[0]:a);for(const q of $("anims").children)q.setAttribute("aria-pressed",q===b);}
+function advance(dt){ if(freeze>0){freeze-=dt;return;} const A=ANIMS[P.anim],e=A.events,a=P.t,b=a+dt; if($("stop").checked)for(const [n,d] of [["hit_on",.07],["slam",.12]])if(e[n]!=null&&a<(e[n]+1)/60&&b>=(e[n]+1)/60)freeze=d;
+  if(combo>=0&&combo<COMBO.length-1&&b>=e.cancel/60){combo++;const s=P.spr;P.anim=COMBO[combo];P.t=0;P.spr=s;P.pose(dt);return;}
+  if(b>=A.dur){P.cyc=(P.cyc||0)+1;if(combo>=0){combo=0;const s=P.spr;P.anim=COMBO[0];P.t=0;P.spr=s;P.pose(dt);return;}} P.tick(dt);}
+window.ready=(async()=>{
+  for(const n of ORDER){const i=new Image();i.src=PARTS[n].src;await i.decode();PARTS[n].img=i;}
+  P=window.P=new Player($("gl"),PARTS,ORDER);
+  const list=()=>{$("anims").replaceChildren();for(const [a,n] of [...Object.keys(ANIMS).map(a=>[a,ANIMS[a].name]),["combo","연속기 1→2→3"]]){const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",a===P.anim);b.onclick=()=>pick(b,a);$("anims").append(b);}}; list();
+  for(const w in SETS){const b=document.createElement("button");b.textContent=SETS[w].name;b.setAttribute("aria-pressed",SETS[w].anims===ANIMS);b.onclick=()=>{useWeapon(w);combo=-1;go("idle");list();for(const q of $("weapons").children)q.setAttribute("aria-pressed",q===b);};$("weapons").prepend(b);}
+  $("bones").onclick=e=>e.target.setAttribute("aria-pressed",bones=!bones); $("play").onclick=e=>{paused=!paused;e.target.setAttribute("aria-pressed",paused);}; $("flip").onclick=e=>{const v=e.target.getAttribute("aria-pressed")!=="true";e.target.setAttribute("aria-pressed",v);$("stage").style.transform=v?"scaleX(-1)":"";};
+  const hold=()=>{if(!paused)$("play").click();}; $("next").onclick=()=>{hold();P.tick(1/60);}; $("prev").onclick=()=>{hold();P.t=Math.max(0,P.t-1/60);P.pose(0);};
+  if(location.hash!=="#capture"){let last=0;const f=n=>{const dt=Math.min(.05,(n-last)/1000)*$("spd").value;last=n;if(dt>0&&!paused)advance(dt);render();requestAnimationFrame(f);};requestAnimationFrame(f);}
+})();
+</script></body></html>

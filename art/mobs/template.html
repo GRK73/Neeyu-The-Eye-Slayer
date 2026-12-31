@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>눈까리 몹 디자인</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1f1b2b;color:#f3f0fa;font:16px/1.5 "Malgun Gothic",system-ui,sans-serif;padding:20px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;max-width:1500px;margin:0 auto 16px}h1{font-size:22px;margin:0 auto 0 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;max-width:1500px;margin:auto}
+.card{background:#2a2539;border-radius:12px;overflow:hidden}.card svg{display:block;width:100%;aspect-ratio:460/380;background:linear-gradient(#cfd6e6 0 84.2%,#a9aec4 84.2%)}
+.info{padding:10px 14px 14px;display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:center}.info b{font-size:18px}.info b span{font-weight:400;font-size:14px;color:#c4bbdc;margin-left:8px}.info p{grid-column:1/-1;margin:0;color:#ded8ee}
+button{font:inherit;font-size:15px;padding:6px 12px;border-radius:8px;border:1px solid #5b4f7d;background:#2f2942;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#c81e3a;border-color:#ff8ba0}button:focus-visible{outline:3px solid #ffcf3f}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="defs"></svg>
+<header><h1>눈까리 몹 디자인</h1><button id="auto" aria-pressed="true">공격 반복</button><button id="all">모두 공격</button><button id="hit">모두 때리기</button></header><div id="grid"></div>
+<script>/*MOBS*/</script>
+<script>
+const $=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg"; $("defs").innerHTML=DEFS; let auto=true,now=0;
+const V=MOBS.map((m,i)=>{const c=document.createElement("div");c.className="card";c.innerHTML=`<svg viewBox="-260 -320 460 380" role="img" aria-label="${m.name}"></svg><div class="info"><b>${i+1}. ${m.name}<span>${m.role}</span></b><button>공격</button><button>때리기</button><p>${m.atk}</p></div>`;$("grid").append(c);const v={m,s:c.querySelector("svg"),a:-9,h:-9,next:1+(i%4)*.7+i*.13};const [x,y]=c.querySelectorAll("button");x.onclick=()=>{v.a=now;v.h=-9;};y.onclick=()=>{v.h=now;v.a=-9;};return v;});
+function frame(t){now=t;for(const v of V){let p=t-v.a;if(p>=v.m.dur){if(auto&&t>=v.next&&t-v.h>.6){v.a=t;v.next=t+v.m.dur+2.2;p=0;}else p=-1;}const q=t-v.h;v.s.innerHTML=drawMob(v.m,t,p,q<.5?q:-1);}}
+window.pose=(id,t,p,q=-1)=>drawMob(MOBS.find(m=>m.id===id),t,p,q);
+window.sheet=mode=>V.forEach((v,i)=>v.s.innerHTML=drawMob(v.m,.9+i*.21,mode==="공격"?v.m.key:-1,mode==="피격"?.1:-1));
+$("auto").onclick=e=>{auto=!auto;e.target.setAttribute("aria-pressed",auto);}; $("all").onclick=()=>V.forEach(v=>{v.a=now;v.h=-9;}); $("hit").onclick=()=>V.forEach(v=>{v.h=now;v.a=-9;});
+if(location.hash!=="#capture"){const f=n=>{frame(n/1000);requestAnimationFrame(f);};requestAnimationFrame(f);}
+</script></body></html>

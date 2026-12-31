@@ -1,0 +1,10 @@
+# 비밀 값과 올리지 않는 원본
+token.txt
+reference.png
+기획서.md
+영상/
+art/nai/
+# 다시 만들 수 있는 것
+game/.godot/
+__pycache__/
+*.tmp
