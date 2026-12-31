@@ -136,11 +136,17 @@ func _draw() -> void:
 		_text(Vector2(size.x / 2, size.y * 0.27), _title, 64, Color(1, 1, 1, a), 0.5)
 		if _under:
 			_text(Vector2(size.x / 2, size.y * 0.27 - 78), _under, 34, Color(1, 0.89, 0.48, a), 0.5)
-	if win:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.05, 0.18, 0.66))
-		_text(size / 2 + Vector2(0, -40), "마왕의 눈이 영영 감겼다", 76, Color("ffe9a8"), 0.5)
-		_text(size / 2 + Vector2(0, 34), "쓰러뜨린 눈까리 %d   ·   %s" % [Game.kills, " · ".join(Game.bag.map(func(b: Dictionary) -> String: return "%s +%d" % [Weapons.DATA[b.id].name, b.level]))], 32, Color.WHITE, 0.5)
-		_text(size / 2 + Vector2(0, 90), ("화면을 두드려" if Game.touch else Game.key_text("attack")) + "   준비 장소로", 28, Color("cfe0ff"), 0.5)
+	if win: # 실전을 다시 깼을 때. 처음에는 엔딩(story/ending.gd)이 나온다
+		var box := Rect2(size / 2 - Vector2(500, 250), Vector2(1000, 430))
+		draw_rect(box.grow(7), Fx.LINE)
+		draw_rect(box, Color("21173a"))
+		draw_rect(Rect2(box.position, Vector2(box.size.x, 7)), Color("ffd23a"))
+		_text(box.position + Vector2(500, 98), "다시 한 번, 마왕의 눈을 감겼다", 58, Color("ffe9a8"), 0.5)
+		var rows := Game.record()
+		for i in rows.size():
+			_text(box.position + Vector2(400, 178 + i * 56), rows[i][0], 28, Color("b9a8e0"), 1.0)
+			_text(box.position + Vector2(440, 180 + i * 56), rows[i][1], 34)
+		_text(box.position + Vector2(500, 392), ("화면을 두드려" if Game.touch else Game.key_text("attack")) + "   준비 장소로", 28, Color("cfe0ff"), 0.5)
 	if over:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.03, 0.1, 0.62))
 		var known: bool = Game.saved.cleared and not Game.hard

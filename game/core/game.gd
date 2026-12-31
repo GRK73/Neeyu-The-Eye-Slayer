@@ -31,7 +31,7 @@ var step := -1 ## FLOW의 몇 번째 방인지. -1은 준비 장소
 var seen := [] ## 이번 판에 이미 지나온 방
 var met := [] ## 이번 판에 이미 만난 군단장
 var hard := false ## 실전(하드 모드)
-var saved := {eyes = 0, grown = {}, cleared = false, hard_cleared = false, runs = 0, told = false, tale = false, trained = false, keys = {}} ## 판이 끝나도 남는 것
+var saved := {eyes = 0, grown = {}, cleared = false, hard_cleared = false, ended = false, runs = 0, told = false, tale = false, trained = false, keys = {}} ## 판이 끝나도 남는 것
 var trial := "" ## 시험 스크립트용: 군단장 방에 이 군단장이 나온다(test/bot.gd)
 var keep := true ## 저장 파일에 쓸지. 시험 스크립트에서는 쓰지 않는다
 var main: Main
@@ -56,6 +56,7 @@ var revived := false ## 예비 전원을 이미 썼는지
 var gems := 0 ## 이번 판에 모은 눈구슬
 var spare := "" ## 무기고 열쇠로 이번에 받을 무기
 var kills := 0
+var spent := 0.0 ## 이번 판에 걸린 시간(초). 준비 장소에 있는 동안과 멈춤 화면은 세지 않는다
 var trauma := 0.0 ## 화면 흔들림 세기(0~1)
 var font: Font = SystemFont.new()
 var touch := false ## 화면을 만져서 하는 중(core/touch.gd). 글자 안내도 단추 이름으로 바뀐다
@@ -227,9 +228,16 @@ func reset_run() -> void:
 	met.clear()
 	coins = 0
 	kills = 0
+	spent = 0.0
 	gems = 0
 	spare = ""
 	outfit()
+
+
+## 끝까지 깼을 때 적는 기록 [[이름, 값], …]
+func record() -> Array:
+	return [["걸린 시간", "%d분 %02d초" % [int(spent) / 60, int(spent) % 60]], ["쓰러뜨린 눈까리", "%d" % kills],
+		["함께한 무기", " · ".join(bag.map(func(b: Dictionary) -> String: return Weapons.DATA[b.id].name + (" +%d" % b.level if b.level else "")))]]
 
 
 ## 영구 성장을 반영해 새 기체를 차린다
@@ -422,6 +430,8 @@ func _process(delta: float) -> void:
 		for b: Dictionary in bag:
 			b.wait = maxf(0.0, b.wait - delta)
 		swap_wait = maxf(0.0, swap_wait - delta)
+		if step >= 0 and hp > 0 and main and main.cut == null and main.tale == null and not main.hud.win:
+			spent += real_delta
 	_hit_sound -= real_delta
 	_combo_time -= delta
 	if _combo_time <= 0.0:

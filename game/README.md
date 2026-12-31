@@ -34,6 +34,7 @@ Godot 4.7에서 이 폴더를 열고 실행(F5)한다.
 - **무기**: 둘까지 들고, 세 번째를 집으면 손에 든 것과 바뀐다. 군단장이 남긴 둘 중 하나를 고르거나 상점에서 산다. 강화(+6까지)는 무기마다 따로이고, 한 단계마다 피해 +20%, +3부터 스킬이 커진다.
 - **눈구슬**: 싸우면서 저절로 모이고(잡몹은 가끔, 군단장·보스는 많이) 쓰러져도 남는다. 준비 장소의 장치에서 영구 성장(공격력, 체력, 처음 무기 강화, 추가 무기, 물약, 물약 소지량, 부활)에 쓴다. 저장은 `user://save.json`.
 - **노멀을 깼을 때**(`core/main.gd`의 `shutdown`): 마왕이 쓰러지면 화면이 멈추고 지직거리다 조각조각 꺼진다(`story/shutdown.gd`) → 유리관에서 깨어난다(`story/waking.gd`) → 대화와 두루마리 → 실전 철문(`rooms/exit_gate.gd`)이 열린다. 두 번째부터는 두루마리와 철문 장면을 뺀다. 화면이 꺼질 때와 깨어날 때는 Esc로 건너뛴다. 철문은 노멀을 깨기 전에는 잠긴 채 보인다. 확인은 `test/clear_shot.gd`.
+- **실전을 처음 깼을 때**(`core/main.gd`의 `ending`): 마왕의 눈이 감기고(`story/ending.gd`) → 하늘의 눈도 감기며 알현실에 아침이 밝는다(`world/background.gd`의 `dawn`) → 두루마리 세 장과 끝 글자, 이번 판의 기록 → 아침이 된 준비 장소에 마을 눈까리들이 나와 있다(`rooms/villager.gd`). `saved.ended`가 켜진 뒤로는 나오지 않고, 다시 깨면 문으로 나가 결과 판만 본다. 준비 장소의 아침은 그대로 남는다. 확인은 `test/ending_check.gd`(`-- 다시`, `-- 건너뛰기`).
 - **실전**: 몹이 튼튼하고 아프며, 군단장·보스의 몇몇 공격이 달라진다. 잡몹 네 마리마다 한 마리가 변종(재빠른·굳센·터지는·갈라지는)이다.
 - **함정**: 가시덩굴, 불 뿜는 석상, 흔들리는 도끼날, 튀는 방석, 터지는 알. 함정은 적도 다치게 한다.
 
@@ -70,7 +71,7 @@ Godot 4.7에서 이 폴더를 열고 실행(F5)한다.
 | 무기별 동작 보기 (`무기별_동작.html`) | 위를 마친 뒤 `python art/_tools/weapons_page.py` |
 | 몹·보스 그림·동작 (`art/mobs/mobs.js`, `captains.js`, `bosses.js`) | `python art/mobs/export_godot.py game` |
 | 땅·배경·소품 (`art/world`) | `python art/world/tiles.py game`, `python art/world/props.py game` |
-| 두루마리 이야기 그림 (`art/story/scroll.py`) | `python art/story/scroll.py game` (장면 하나만은 뒤에 번호 1~7, 7은 노멀을 깬 뒤에 나온다) → `godot --headless --path game --import`. 글귀는 `story/prologue.gd`의 `TALE`, 확인은 `test/tale_check.gd` |
+| 두루마리 이야기 그림 (`art/story/scroll.py`) | `python art/story/scroll.py game` (장면 하나만은 뒤에 번호 1~10, 7은 노멀을 깬 뒤에, 8~10은 엔딩에 나온다. folk는 준비 장소의 마을 눈까리) → `godot --headless --path game --import`. 글귀는 `story/prologue.gd`의 `TALE`, 확인은 `test/tale_check.gd` |
 | 두루마리 제목 글자 (`art/story/title.py`) | `python art/story/title.py game` → `godot --headless --path game --import`. 획마다 지나는 점과 굵기, 쓰는 차례가 적혀 있고, 나타나는 연출은 `story/prologue.gd`의 `_write_logo` |
 | 무기 아이콘·투사체 (`art/world/gear.py`) | `python art/world/gear.py game` |
 | 강화 단계별 무기 +1~+6 (`art/neeyu/gear_tiers.py`) | `python art/neeyu/gear_tiers.py game` → `godot --headless --path game --import`. 단계의 빛깔은 `player/weapons.gd`의 `GLOW`, 입히는 곳은 `units/common/unit_rig.gd`의 `dress`. 모습은 `test/gear_check.gd`, 창 길 폭발은 `test/blast_check.gd`, 프레임 속도는 `test/fps_check.gd`로 본다 |

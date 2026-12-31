@@ -17,10 +17,10 @@ const house=(x,y,s,roof="#b0623e",o={})=>g(`translate(${x} ${y}) scale(${s}) rot
   pa("M-70 0V-62L-52 -84L-34 -60L-14 -96L6 -58L30 -70L70 -30V0Z","#8a7466",OL,6)+pa("M-92 -58L-40 -118L-26 -102L-60 -52Z",roof,OL,6)+pa("M34 -66L84 -22M10 -56L60 -96M-20 -92L4 -132","none",OL,9)+pa("M-22 0V-36H8V0","#2a1a20",OL,5)+pa("M28 -40l22 6l-6 22l-20 -6Z","#2a1a20",OL,5):
   pa("M34 -136V-168H56V-116Z","#9a8478",OL,6)+pa("M-66 0V-78H66V0Z","#ead9bc",OL,6)+pa("M-92 -70Q-52 -92 -34 -148H34Q52 -92 92 -70Q0 -84 -92 -70Z",roof,OL,6)+pa("M-60 -92Q0 -104 60 -92M-44 -116Q0 -124 44 -116","none",OL,3)+pa("M-20 0V-40Q-4 -56 12 -40V0Z","#7a4c38",OL,5)+pa("M28 -52H52V-28H28ZM40 -52V-28M28 -40H52",o.dark?"#4a3c44":"#ffd668",OL,4)+pa("M-52 -52H-32V-30H-52Z",o.dark?"#4a3c44":"#ffd668",OL,4)));
 const smoke=(x,y,s=1,c="#b8a898")=>g(`translate(${x} ${y}) scale(${s})`,pa("M0 0Q-16 -20 2 -38Q20 -56 4 -80Q-10 -98 12 -122","none",c,9)+pa("M12 -122Q26 -138 40 -124Q48 -106 30 -104","none",c,7));
-// 마을의 눈까리들: 모자를 쓰고 망토를 둘렀다. hat 0 두건 1 밀짚모자 2 털모자, w 달아난다, up 두 손을 든다, sad 운다, sleep 존다, tool 손에 든 것
+// 마을의 눈까리들: 모자를 쓰고 망토를 둘렀다. hat 0 두건 1 밀짚모자 2 털모자, w 달아난다, up 두 손을 든다, joy 반갑다, shut 눈을 감았다, sad 운다, sleep 존다, tool 손에 든 것
 const folk=(x,y,s,c="#7a8a5a",o={})=>g(`translate(${x} ${y}) scale(${s*(o.d||1)} ${s}) rotate(${o.r||0})`,(o.w?leg(12,-26,26,-4,6,-12)+leg(-12,-26,-24,0,-4,14):leg(12,-26,14,0,2,14)+leg(-12,-26,-14,0,-2,14))
   +pa("M-34 -72Q-54 -22 -40 -14Q0 -4 40 -14Q54 -22 34 -72Z",c,OL,6)+(o.up?arm(-34,-70,-54,-108,8,7)+arm(34,-70,54,-110,-8,7):arm(34,-50,50,-32,-6,7))
-  +eye({y:-68,r:40,col:o.eye||"blue",form:[1.05,.97],seed:o.seed||x*.013,lw:6,ir:.62,look:o.up?[-.1,-.12]:o.sleep?[-.14,.2]:[-.2,.03],ps:o.up?.55:o.sad?.8:1.15,lid:o.sleep?.46:o.sad&&!o.up?.16:0,low:o.sleep?0:o.sad||o.up?0:.13,la:o.sad&&!o.up?12:0,skin:"#f7e9ec"})+(o.up?"":arm(-30,-48,-46,-34,8,7))
+  +eye({y:-68,r:40,col:o.eye||"blue",form:[1.05,.97],seed:o.seed||x*.013,lw:6,ir:.62,look:o.joy?[-.2,.02]:o.up?[-.1,-.12]:o.sleep?[-.14,.2]:[-.2,.03],ps:o.joy?1.25:o.up?.55:o.sad?.8:1.15,lid:o.shut?1:o.sleep?.46:o.sad&&!o.up?.16:0,low:o.sleep||o.shut?0:o.joy?.24:o.sad||o.up?0:.13,la:o.sad&&!o.up?12:0,skin:"#f7e9ec"})+(o.shut?pa("M-34 -62Q-8 -46 20 -60M-24 -55l-5 9M-8 -52v10M8 -54l5 9","none",OL,6):"")+(o.up?"":arm(-30,-48,-46,-34,8,7))
   +(o.sad?drop(-34,-44,.62)+drop(26,-40,.5):"")
   +g("translate(0 -13)",o.hat===1?pa("M-62 -88Q0 -112 62 -88Q34 -78 0 -78Q-34 -78 -62 -88Z","#e2bd6a",OL,5)+pa("M-30 -92Q-26 -128 0 -130Q26 -128 30 -92Q0 -100 -30 -92Z","#efd08a",OL,5)+pa("M-30 -97Q0 -106 30 -97","none",c,6)
    :o.hat===2?pa("M-37 -86Q-34 -126 0 -128Q34 -126 37 -86Q0 -100 -37 -86Z",o.hair||c,OL,5)+pa("M-40 -84Q0 -100 40 -84","none",OL,15)+pa("M-40 -84Q0 -100 40 -84","none","#ead9bc",7)+ci(0,-134,10,"#ead9bc",OL,5)
@@ -84,7 +84,38 @@ const SCENES=[
  +wash(750,520,430,120,"#ffcf6a",.85)+pa("M330 640V470Q330 400 410 400H1090Q1170 400 1170 470V640Z","#e8cc92",OL,9)+pa("M352 640V474Q354 422 414 422H1086Q1146 422 1148 474V640","none","#b08a5a",6)
  +pa("M1040 410V330M1096 410V330M1040 348H1096M1040 370H1096M1040 392H1096","none",OL,7)+pa("M1020 300H1116V330H1020Z","#8a94a8",OL,6)+pa("M1034 300l14 30M1062 300l14 30M1090 300l14 30","none",OL,5)
  +pa("M760 422V452","none",OL,5)+lamp(760,470)+nee("stand",740,634,188)+folk(560,634,.98,"#8a7a5a",{hat:1,eye:"green",d:-1})+folk(460,634,.8,"#a85a4a",{hair:"#5a3a34",eye:"amber",d:-1})+folk(930,634,.92,"#5a6a5a",{eye:"cyan"})+folk(1016,634,.66,"#6a8a9a",{hat:2}),
+// 8. 엔딩: 마왕이 쓰러지고 하늘의 눈이 감긴다. 여섯째 장과 같은 자리에 해가 떠오른다
+()=>wash(1060,300,560,260,"#f0b050",.7)+wash(300,300,460,260,"#f4d890",.7)+[...Array(15)].map((_,i)=>{const a=PI+(i+.5)*PI/15,r=i%2?300:350;return pa(`M${1085+cos(a)*226} ${506+sin(a)*226}L${1085+cos(a)*r} ${506+sin(a)*r}`,"none","#d8923a",i%2?5:8);}).join("")+ci(1085,506,200,"#ffd76a",OL,6)
+ +pa("M900 130Q1070 214 1240 130Q1070 40 900 130Z","#e6bfa0",OL,7)+pa("M900 130Q1070 214 1240 130","none",OL,13)+[0,1,2,3,4,5,6].map(i=>{const u=i/3-1;return pa(`M${1070+u*136} ${170-u*u*28}l${u*26} ${34-abs(u)*8}`,"none",OL,8);}).join("")+cloudy(860,96,.8)+cloudy(1330,226,1)+cloudy(690,250,1.05)
+ +`<g transform="translate(264 176) scale(.76 .67)">`+pa("M850 520L866 372L884 390L900 366V420H960V322L984 346L1002 300L1030 334L1040 372V420H1096V300L1112 322L1132 262L1150 300V390H1210V372L1226 356L1240 384L1256 520Z","#6a5058",OL,7)+pa("M1018 520V470Q1050 436 1082 470V520Z","#2a1a20",OL,6)+pa("M930 420l16 40l-10 30M1170 392l-12 44l16 30","none",OL,5)+pa("M790 520l22 -34l34 10l10 24ZM1270 520l14 -26l30 4l12 22Z","#6a5058",OL,6)+"</g>"+smoke(970,392,.7,"#8a7a78")+smoke(1150,372,.8,"#8a7a78")
+ +land("M620 540Q820 470 1060 512Q1300 480 1600 530V740H620Z","#a89a68",6)+pa("M1050 522Q980 556 1010 584Q1040 612 900 650M1064 522Q1050 552 1096 580Q1150 616 1110 650","none",OL,4)+pine(760,540,.7)+pine(1300,540,.9)+pine(1400,552,1.1)
+ +g("translate(1196 606) rotate(16)",pa("M-46 0V-44L-22 -22L0 -56L22 -22L46 -44V0Z","#ffc83a",OL,6)+ci(0,-14,7,"#d03a3a",OL,3))+pa("M1000 606l70 -14M1330 610l-52 -20M1330 610l8 -14","none",OL,8)
+ +land("M-90 520Q120 470 300 486Q470 484 560 520L530 560L560 600L500 740H-90Z","#b8a878",7)+pa("M470 540l30 40M420 590l26 40M160 560l40 26M260 610l50 14","none",OL,4)+art("bush",70,530,.7)+nee("stand",330,506,400),
+// 9. 엔딩: 마을을 다시 짓는다
+()=>wash(1130,150,420,220,"#f4d080",.8)+ci(1180,130,84,"#ffe08a",OL,6)+[...Array(12)].map((_,i)=>{const a=i*PI/6;return pa(`M${1180+cos(a)*102} ${130+sin(a)*102}L${1180+cos(a)*(i%2?124:140)} ${130+sin(a)*(i%2?124:140)}`,"none","#d8923a",6);}).join("")+cloudy(940,110,1)+cloudy(330,120,1.15)
+ +wash(300,420,380,140,"#8fa06a",.55)+land("M-90 470Q180 300 420 410Q600 300 830 420Q1080 320 1290 420Q1420 380 1600 430V740H-90Z","#b9c08a",5)+pine(110,410,.9)+pine(1420,410,1)
+ +land("M-90 520Q340 460 760 506Q1140 548 1600 490V740H-90Z","#dcc894",6)+smoke(306,322,.9)+smoke(1262,352,.7)+house(260,500,1.15,"#b0623e")+house(1230,506,.95,"#7a7a58")
+ // 짓고 있는 집: 기둥과 서까래, 반만 올린 지붕
+ +g("translate(760 512) scale(1.5)",pa("M-66 0V-78H66V0Z","#ead9bc",OL,5)+pa("M-20 0V-40Q-4 -56 12 -40V0Z","#7a4c38",OL,4)+pa("M28 -52H52V-28H28Z","#cfe0e0",OL,4)+pa("M-86 -72L0 -150L86 -72M-52 -102V-78M-18 -132V-78M18 -132V-78M52 -102V-78M-70 -80H70","none",OL,12)+pa("M-86 -72L0 -150L86 -72M-52 -102V-78M-18 -132V-78M18 -132V-78M52 -102V-78M-70 -80H70","none","#c89a6a",6)+pa("M-98 -66L-2 -154L10 -140L-20 -112L-4 -96L-46 -62Z","#b0623e",OL,5)+pa("M-74 -72l44 -42M-52 -64l44 -42","none",OL,3))
+ +pa("M944 522L872 316M984 522L908 306M956 480L936 494M940 440H966M924 398H950M910 356H936","none",OL,9)
+ +folk(884,366,.98,"#b0705a",{hair:"#5a3a34",eye:"amber",tool:pa("M-34 -34L-64 -78","none",OL,9)+pa("M-86 -82L-50 -100L-44 -86L-78 -66Z","#a8a8a8",OL,5)})
+ +folk(500,606,1.24,"#8a9a5a",{d:-1,hat:1,eye:"green",joy:1})+pa("M560 566L720 540","none",OL,24)+pa("M560 566L720 540","none","#c89a6a",14)+folk(748,612,1.14,"#5a6a5a",{eye:"cyan"})
+ +folk(1060,614,.84,"#6a8a9a",{hat:2,joy:1,up:1})+pa("M1130 612h120l-10 -34h-100ZM1150 578l8 -26h70l8 26","#c89a6a",OL,6)+art("bush",120,560,.6)+art("fence",1390,584,.8)+art("bush",330,560,.5)
+ +[[596,470],[640,452],[826,300]].map(([x,y])=>spark(x,y,15,"#ffd23a",3)).join(""),
+// 10. 엔딩: 돌아온 니유를 맞는 마을
+()=>wash(620,200,560,260,"#f4cc78",.85)+wash(1100,300,460,240,"#f4e0a8",.6)+ci(690,150,96,"#ffe08a",OL,6)+pa("M640 146Q660 124 680 146M702 146Q722 124 742 146","none",OL,7)+pa("M658 176Q690 206 722 176","none",OL,6)+[...Array(16)].map((_,i)=>{const a=i*PI/8;return pa(`M${690+cos(a)*116} ${150+sin(a)*116}L${690+cos(a)*(i%2?138:156)} ${150+sin(a)*(i%2?138:156)}`,"none","#d8923a",7);}).join("")+cloudy(1010,130,1.1)+cloudy(1290,200,.9)+cloudy(140,300,.8)
+ +wash(300,440,380,120,"#8fa06a",.5)+land("M-90 480Q180 380 420 440Q640 350 870 430Q1100 330 1300 420Q1420 390 1600 430V740H-90Z","#b9c08a",5)+pine(700,430,.8)+pine(1410,410,1.1)+pine(90,470,.8)
+ +land("M-90 540Q340 500 760 520Q1140 540 1600 500V740H-90Z","#dcc894",6)+smoke(906,330,.8)+smoke(1236,330,.9)+house(870,506,1.05,"#a8503a")+house(1190,508,1.2,"#b0623e")
+ // 깃발 줄
+ +pa("M742 404Q880 470 1040 380Q1200 450 1420 356","none",OL,5)+[[800,428],[866,434],[932,424],[994,402],[1090,398],[1160,408],[1232,404],[1300,392],[1364,374]].map(([x,y],i)=>pa(`M${x-15} ${y-3}L${x+15} ${y-5}L${x+1} ${y+30}Z`,["#d8503a","#e8b83a","#6a9aa8","#8aa05a"][i%4],OL,4)).join("")
+ +nee("wake",430,618,372)+pa("M250 600l-34 8M268 560l-40 2M258 520l-30 -4","none",OL,5)
+ +folk(700,612,.94,"#6a8a9a",{hat:2,joy:1,up:1})+folk(880,612,1.34,"#8a9a5a",{hat:1,eye:"green",joy:1,up:1})+folk(1056,616,1.26,"#b0705a",{hair:"#6a4a3a",eye:"amber",joy:1})+folk(1206,614,1.22,"#5a6a5a",{eye:"cyan",joy:1,up:1})+folk(1346,616,1.06,"#a8885a",{joy:1,hat:1})+art("bush",120,566,.6)+art("shroom",590,620,.34)
+ +[[600,330,"#d8503a"],[660,250,"#e8b83a"],[560,420,"#6a9aa8"],[770,280,"#8aa05a"],[1000,270,"#d8503a"],[1100,240,"#6a9aa8"],[1330,300,"#e8b83a"],[640,470,"#8aa05a"]].map(([x,y,c],i)=>g(`translate(${x} ${y}) rotate(${i*37})`,pa("M-9 -6H9V6H-9Z",c,OL,3))).join(""),
 ];
+// 엔딩 뒤 준비 장소에 나와 있는 눈까리들(rooms/villager.gd). 보통 · 눈 감음 · 반가움
+const LOOKS=[{},{shut:1},{joy:1,up:1}];
+const PEOPLE={hat:["#8a9a5a",{hat:1,eye:"green"}],hood:["#b0705a",{hair:"#6a4a3a",eye:"amber"}],kid:["#6a8a9a",{hat:2}],smith:["#5a6a7a",{eye:"cyan"}]};
+
 '''
 def ink(im,seed):
     """흰 바탕에 그린 그림 → 종이에 곱할 그림(흰색이면 종이 그대로)"""
@@ -131,10 +162,15 @@ with sync_playwright() as p:
         s=g.evaluate("([a,t,bare])=>{P.set(a);P.t=t;if(bare)ANIMS[a].alt={};P.pose(0);P.view=[-1000,-560,2660,1900];$('gl').width=2660;$('gl').height=1900;P.draw({});return $('gl').toDataURL();}",[a,t,n in ("sleep","wake")]); im=Image.open(io.BytesIO(base64.b64decode(s.split(",")[1]))).convert("RGBA"); x0,y0,x1,y1=im.getchannel("A").point(lambda v:255*(v>30)).getbbox(); im=im.crop((x0,y0,x1,y1)); im=im.transpose(Image.FLIP_LEFT_RIGHT); k=900/max(im.size); im=im.resize((int(im.width*k),int(im.height*k)),Image.LANCZOS); q=io.BytesIO(); im.save(q,"PNG"); n in ("sleep","wake") and (not only or "wake" in only) and im.save(f"{out}/{n}.png"); nee[n]=dict(src="data:image/png;base64,"+base64.b64encode(q.getvalue()).decode(),w=im.width,h=im.height,cx=im.width/2,foot=im.height,tall=im.height)
     import json
     v=b.new_page(viewport={"width":W,"height":H}); v.on("pageerror",lambda e:print("오류",e)); v.set_content(f"<body style='margin:0;background:#fff'></body><script>{JS}\nconst NEE={json.dumps(nee)};const NEE_IN=()=>nee('sleep',0,-52,300);</script>")
-    for i in range(7):
+    for i in range(10):
         if only and str(i+1) not in only: continue
         v.evaluate("i=>{document.body.innerHTML=`<svg width=1500 height=640 viewBox='0 0 1500 640' style='display:block'>${DEFS}<defs><filter id='soft' x='-60%' y='-60%' width='220%' height='220%'><feGaussianBlur stdDeviation='34'/></filter></defs><g transform='translate(45 14) scale(.94)'>${SCENES[i]()}</g></svg>`}",i); v.wait_for_timeout(150)
         raw=np.array(Image.open(io.BytesIO(v.screenshot())).convert("RGB")); save(f"tale{i+1}",ink(raw,i+7))
+    if not only or "folk" in only:
+        v.set_viewport_size({"width":600,"height":200})
+        for who in ("hat","hood","kid","smith"):                                     # 세 모습을 나란히. 한 칸 200×200, 발은 아래에서 12
+            v.evaluate("n=>{const [c,o]=PEOPLE[n];document.body.style.background='transparent';document.body.innerHTML=`<svg width=600 height=200 viewBox='0 0 600 200' style='display:block'>${DEFS}${LOOKS.map((l,i)=>folk(100+i*200,188,1.12,c,{...o,...l})).join('')}</svg>`}",who); v.wait_for_timeout(60)
+            v.screenshot(path=os.path.join(sys.argv[1],"world","art",f"folk_{who}.png"),omit_background=True)
     b.close()
 if not only or "paper" in only: save("paper",paper(2048,860))
 if not only or "grain" in only:                                                     # 먹이 번지는 얼룩(가로세로로 이어진다)

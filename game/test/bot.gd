@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> bool:
 		opt["문"] = "2"
 	elif opt.has("실전") and main.room.name != "Camp":
 		opt["문"] = "0"
-	if main.hud.win or main.hud.talking(): # 엔딩과 대화 넘기기
+	if main.hud.win or main.hud.talking() or main.tale: # 엔딩과 대화 넘기기
 		press("attack", false)
 		tap("attack")
 		return false

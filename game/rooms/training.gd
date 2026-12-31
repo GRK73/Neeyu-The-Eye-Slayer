@@ -38,6 +38,7 @@ var _struck := 9.0 ## 스킬을 쓴 뒤 흐른 시간
 var _last := 9.0 ## 마지막으로 센 뒤 흐른 시간
 var _shot: Danger
 var _shot_hp := 0.0
+var _through := false ## 쏘는 순간 붉은 자리 안에서 돌진하고 있었다
 var _gap := 1.0 ## 다음 붉은 자리까지
 var _wave := 0
 var _potion: Pickup ## 물약 단계에 놓아 두는 물약
@@ -155,11 +156,14 @@ func _next() -> void:
 	(get_parent() as Room).held = false # 문이 열린다
 
 
-## 격벽에 달린 눈이 붉은 자리를 비추고 쏜다. 처음 것은 낮아서 뛰어넘을 수도 있고, 다음 것은 높아서 뚫고 지나가야 한다
+## 격벽에 달린 눈이 붉은 자리를 비추고 쏜다. 돌진으로 뚫어야만 센다. 돌진을 기다리는 중에도 쉬지 않고 나온다(차오르는 1.35초 안에 돌진이 다시 찬다)
 func _dodge(delta: float) -> void:
 	if is_instance_valid(_shot):
 		if _shot._age < _shot.wait + _shot.live:
 			_shot_hp = minf(_shot_hp, Game.hp)
+			var p := Game.main.player
+			if _shot._age >= _shot.wait and p.position.x > LEFT and (p.state == Player.DASH or p._dashed > 0.0):
+				_through = true
 			return
 		_shot = null
 		_gap = 1.0
@@ -167,12 +171,16 @@ func _dodge(delta: float) -> void:
 			_note = "조금 일찍 눌렀거나 늦었다. 다 차오르는 순간에 다시!"
 			Game.sfx("clang", -14.0, 0.0)
 			Game.add_hp(Game.max_hp)
+		elif not _through:
+			_note = "피했지만 돌진이 아니었다. 붉은 자리 안에서 돌진으로!"
+			Game.sfx("clang", -14.0, 0.0)
 		else:
 			_pass(true)
 		return
 	_gap -= delta
-	if _gap > 0.0 or Game.main.player.dash_wait > 0.0:
+	if _gap > 0.0:
 		return
+	_through = false
 	var tall := 110.0 if count == 0 else 330.0
 	Game.add_hp(Game.max_hp)
 	_shot_hp = Game.max_hp

@@ -10,7 +10,7 @@ SMALL = 0.75 # 군단장과 보스 그림. 휴대폰 메모리와 그림 크기 
 out, work = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 code = [f for f in glob.glob("game/**/*.gd", recursive=True) if not re.search(r"[\\/](test|tools)[\\/]", f)]
 fs.subset(fs.FONTS + "/NotoSansKR-VF.ttf", "game/fonts/sans.ttf", fs.used(code) | fs.common())
-fs.subset(fs.FONTS + "/NotoSerifKR-VF.ttf", "game/fonts/serif.ttf", fs.used([f for f in code if "story" in f]))
+fs.subset(fs.FONTS + "/NotoSerifKR-VF.ttf", "game/fonts/serif.ttf", fs.used([f for f in code if "story" in f or f.endswith(("weapons.gd", "game.gd"))])) # 엔딩의 기록에는 무기 이름과 숫자도 나온다
 
 data = json.load(open("game/mobs/art/frames.json", encoding="utf-8"))
 small = {k for k in data if k.startswith("boss") or k in ("knight", "archer", "warrior", "mage", "assassin")}
@@ -29,7 +29,7 @@ for root, dirs, files in os.walk("game"):
         if rel in pages:
             im = Image.open(src).convert("RGBA")
             im.resize((round(im.width * SMALL), round(im.height * SMALL)), Image.LANCZOS).save(dst)
-        elif re.fullmatch(r"mobs/art/.*\.png\.import|story/art/(tale\d|paper|sleep|wake)\.png\.import", rel): # 순서를 담은 *_order.png는 값이 바뀌면 안 되니 그대로 둔다
+        elif re.fullmatch(r"mobs/art/.*\.png\.import|story/art/(tale\d+|paper|sleep|wake)\.png\.import", rel): # 순서를 담은 *_order.png는 값이 바뀌면 안 되니 그대로 둔다
             t = open(src, encoding="utf-8").read().replace("compress/mode=0", "compress/mode=1").replace("compress/lossy_quality=0.7", "compress/lossy_quality=%s" % (0.65 if rel.startswith("mobs") else 0.82))
             if rel[:-7] in pages: # 거의 제 크기로 그려져서 줄인 판(밉맵)이 필요 없다
                 t = t.replace("mipmaps/generate=true", "mipmaps/generate=false")

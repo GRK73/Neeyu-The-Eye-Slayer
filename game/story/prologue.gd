@@ -20,11 +20,13 @@ const INK := Color("33190f")
 const PX := 46 ## 붓글씨 크기
 const LOGO := Vector2(1640, 760)
 const STROKES := [0.0, 0.15, 0.29, 0.44, 0.56, 0.63, 0.71, 0.755, 0.79, 0.86, 0.93] ## 붓이 종이에 닿는 때. art/story/title.py의 획 차례
+const ENDS := [0.0, 0.16, 0.36, 0.56, 0.68, 0.78] ## 끝 글자의 획
 const WRITE := 0.8 ## 제목이 나타나는 시간 가운데 글씨를 쓰는 몫. 그다음에 칼이 지나간다
 const ROLL := 104.0 ## 말린 종이의 너비
 
 var pages: Array = range(TALE.size()).map(func(i: int) -> Array: return [i + 1, TALE[i]]) ## [그림 번호, 글귀]
 var titled := true ## 마지막에 제목이 나온다
+var record := [] ## 엔딩: 제목 대신 끝 글자와 이 기록([이름, 값])으로 맺는다
 var page := 0 ## 지금 장면. TALE 다음은 제목
 var _open := 0.0 ## 펼쳐진 정도
 var _at := 0.0 ## 종이가 지나간 거리(장면 수)
@@ -83,7 +85,7 @@ func _ready() -> void:
 		words.draw.connect(_draw_title.bind(words) if i == pages.size() else _draw_words.bind(words, i))
 		_words.append(words)
 	if titled:
-		for file: String in ["title", "title_cut"]:
+		for file: String in ["end"] if record else ["title", "title_cut"]:
 			var one := TextureRect.new()
 			one.texture = load("res://story/art/%s.png" % file)
 			one.position = Vector2(PITCH * pages.size() - LOGO.x / 2, 34)
@@ -93,6 +95,9 @@ func _ready() -> void:
 			m.set_shader_parameter("ink", 0.0)
 			m.set_shader_parameter("cut", 0.0)
 			m.set_shader_parameter("gap", 5.0 if file == "title" else 0.0)
+			if file == "end":
+				one.scale = Vector2.ONE * 0.66
+				one.position = Vector2(PITCH * pages.size() - LOGO.x * 0.33, 58)
 			one.material = m
 			_strip.add_child(one)
 			_logo.append(one)
@@ -151,6 +156,12 @@ func _write_logo(delta: float) -> void:
 	var pen := clampf(u / WRITE, 0, 1)
 	var blade := clampf((u - WRITE - 0.05) / 0.045, 0, 1)
 	_logo[0].material.set_shader_parameter("ink", pen)
+	if record:
+		while _struck < ENDS.size() and u > 0.0 and pen >= ENDS[_struck]:
+			_struck += 1
+			if pen < 1.0:
+				Game.sfx("brush", -8.0, 0.18, 1.5)
+		return
 	_logo[0].material.set_shader_parameter("cut", 1.0 - pow(1.0 - blade, 3))
 	_logo[1].material.set_shader_parameter("ink", blade)
 	while _struck < STROKES.size() and u > 0.0 and pen >= STROKES[_struck]:
@@ -221,6 +232,9 @@ func _draw_words(on: Control, i: int) -> void: # 붓글씨: 한 글자씩 배어
 
 
 func _draw_title(on: Control) -> void: # 칼이 지나가는 번쩍임과 인장
+	if record:
+		_draw_record(on)
+		return
 	if _slashed >= 0.0 and _slashed < 0.22:
 		var f := 1.0 - _slashed / 0.22
 		var from := Vector2(70, 486 + 34) - Vector2(LOGO.x / 2, 0)
@@ -231,9 +245,23 @@ func _draw_title(on: Control) -> void: # 칼이 지나가는 번쩍임과 인장
 	var k := clampf((_drawn[pages.size()] - 0.93) * 18.0, 0, 1)
 	if k <= 0.0:
 		return
-	on.draw_set_transform(Vector2(676, 700), -0.07, Vector2.ONE * (1.9 - 0.9 * k) * 0.72)
+	_seal(on, Vector2(676, 700), k, false)
+
+
+## 붉은 인장. 이야기가 끝나면 눈을 감고 있다
+func _seal(on: Control, at: Vector2, k: float, shut: bool) -> void:
+	on.draw_set_transform(at, -0.07, Vector2.ONE * (1.9 - 0.9 * k) * 0.72)
 	var red := Color("a8261c", 0.9 * k)
 	on.draw_rect(Rect2(-56, -56, 112, 112), red)
+	if shut:
+		var line := PackedVector2Array()
+		for i in 13:
+			line.append(Vector2(-36 + 6 * i, 14 * sin(PI * i / 12.0) - 6))
+		on.draw_polyline(line, Color("ecd3a2", k), 8.0, true)
+		for i in 5:
+			on.draw_line(line[2 + i * 2], line[2 + i * 2] + Vector2((i - 2) * 6, 20), Color("ecd3a2", k), 6.0, true)
+		on.draw_set_transform(Vector2.ZERO)
+		return
 	var lid := PackedVector2Array()
 	for i in 24:
 		lid.append(Vector2(-42 + 84 * i / 24.0, -30 * sin(PI * i / 24.0)))
@@ -242,6 +270,21 @@ func _draw_title(on: Control) -> void: # 칼이 지나가는 번쩍임과 인장
 	on.draw_colored_polygon(lid, Color("ecd3a2", k))
 	on.draw_circle(Vector2.ZERO, 21, red)
 	on.draw_circle(Vector2.ZERO, 8, Color("ecd3a2", k))
+
+
+## 끝 글자 아래에 이번 판의 기록을 한 줄씩 적는다
+func _draw_record(on: Control) -> void:
+	var u: float = _drawn[pages.size()]
+	for i in record.size():
+		var a := clampf((u - 0.8 - i * 0.055) * 14.0, 0, 1)
+		var y := 572.0 + i * 66
+		var name_wide := _hand.get_string_size(record[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		on.draw_string(_hand, Vector2(-70 - name_wide, y), record[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("7a4a34", a))
+		on.draw_circle(Vector2(-35, y - 12), 4.0, Color("a8261c", a))
+		on.draw_string(_hand, Vector2(0, y + 2), record[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 42, Color(INK, a))
+	var k := clampf((u - 0.955) * 26.0, 0, 1)
+	if k > 0.0:
+		_seal(on, Vector2(330, 430), k, true)
 
 
 func _draw_front() -> void: # 말이의 그림자와 나무 손잡이, 안내
@@ -266,5 +309,5 @@ func _draw_front() -> void: # 말이의 그림자와 나무 손잡이, 안내
 	if not Game.touch: # 휴대폰에서는 단추가 따로 있다(core/touch.gd)
 		_front.draw_string(f, Vector2(size.x - f.get_string_size(skip, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x - 40, size.y - 26), skip, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.9, 0.75, 0.5))
 	if _drawn[page] >= 1.0 and (page >= pages.size() or _wrote >= pages[page][1].length()) and not (_swap and _swap.is_running()):
-		var go := "%s  %s" % ["화면을 두드려" if Game.touch else Game.key_text("attack"), "시작하기" if page >= pages.size() else "다음" if titled or page < pages.size() - 1 else "닫기"]
+		var go := "%s  %s" % ["화면을 두드려" if Game.touch else Game.key_text("attack"), ("마을로 돌아가기" if record else "시작하기") if page >= pages.size() else "다음" if titled or page < pages.size() - 1 else "닫기"]
 		_front.draw_string(f, Vector2(size.x / 2 - f.get_string_size(go, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x / 2, size.y - 24), go, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.75, 0.62 + 0.3 * sin(_age * 4.0)))

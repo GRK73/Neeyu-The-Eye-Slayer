@@ -50,7 +50,10 @@ func _coins() -> int:
 ## 첫 번째로 쓰러지면 본모습을 드러낸다
 func _die(knock: Vector2) -> void:
 	if lives <= 0:
-		super(knock)
+		if Game.hard and not Game.saved.ended and Game.hp > 0:
+			_fall()
+		else:
+			super(knock)
 		return
 	lives -= 1
 	Danger.clear()
@@ -87,6 +90,40 @@ func _die(knock: Vector2) -> void:
 	Game.slow(0.7, 0.3)
 	var p := Game.main.player # 너무 붙어 있으면 밀려난다
 	p.velocity = Vector2(signf(p.position.x - position.x) * 700, -350)
+
+
+## 실전에서 처음 쓰러졌다: 터지지 않고 그 자리에서 눈을 감는다(main.gd의 ending)
+func _fall() -> void:
+	mode = DEAD
+	hp = 0.0
+	rest = 0.0
+	velocity = Vector2.ZERO
+	_beam = 0.0
+	_marks.clear()
+	remove_from_group("mobs")
+	Danger.clear()
+	for s: Shot in get_tree().get_nodes_in_group("shots"):
+		s.queue_free()
+	for m: Mob in get_tree().get_nodes_in_group("mobs"):
+		m._die(Vector2.ZERO)
+	Game.kills += 1
+	Game.main.ending(self)
+
+
+## 빛이 되어 흩어지고 왕관만 남는다
+func fade_away() -> void:
+	var fx := Game.main.fx
+	var crown := Crown.new()
+	crown.position = position + Vector2(0, -250)
+	crown.floor_y = position.y
+	get_parent().add_child(crown)
+	create_tween().tween_property(_art, "modulate", Color(2.4, 2.0, 1.4, 0.0), 1.8).set_trans(Tween.TRANS_SINE)
+	for i in 60:
+		if not is_inside_tree():
+			return
+		fx.twinkle(center() + Vector2(randf_range(-110, 110), randf_range(-120, 120)), Color("ffe9a0") if i % 3 else Color.WHITE, randf_range(1.0, 2.4), Vector2(randf_range(-40, 40), randf_range(-260, -90)))
+		await get_tree().create_timer(0.03).timeout
+	visible = false
 
 
 var invulnerable := 0.0

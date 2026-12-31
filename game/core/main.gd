@@ -8,7 +8,7 @@ const ZOOM := 1.2 ## 카메라를 당긴 정도
 
 var room: Room
 var tale: Prologue ## 펼쳐져 있는 두루마리
-var cut: Control ## 나오고 있는 연출(Shutdown, Waking). Esc로 건너뛴다
+var cut: Control ## 나오고 있는 연출(Shutdown, Waking, Ending). Esc로 건너뛴다
 var sealed := false ## 실전 철문이 열리는 연출 전이다
 var _focus := Vector2.INF ## 니유 대신 카메라가 비추는 곳
 var _lens := 1.0 ## 연출이 카메라를 더 당긴 정도
@@ -20,6 +20,7 @@ var _punch := 0.0 ## 세게 때렸을 때 화면이 당겨진 만큼
 @onready var fx: Fx = $Fx
 @onready var hud: Hud = $Screen/Hud
 @onready var camera: Camera2D = $Camera
+@onready var sky: Background = $Sky/Background
 @onready var _lids: ShaderMaterial = $Top/Lids.material
 
 
@@ -70,8 +71,8 @@ func unroll() -> void:
 	_story(next, "")
 
 
-## 두루마리를 펼치고 다 볼 때까지 기다린다. 끝나면 눈을 감은 채다. pages를 주면 그 장면만 제목 없이 보여 준다
-func _scroll(pages := []) -> void:
+## 두루마리를 펼치고 다 볼 때까지 기다린다. 끝나면 눈을 감은 채다. pages를 주면 그 장면만 제목 없이 보여 준다. record까지 주면 끝 글자와 기록으로 맺는다
+func _scroll(pages := [], record := []) -> void:
 	player.control = false
 	player.velocity = Vector2.ZERO
 	var layer := CanvasLayer.new()
@@ -80,7 +81,8 @@ func _scroll(pages := []) -> void:
 	tale = Prologue.new()
 	if pages:
 		tale.pages = pages
-		tale.titled = false
+		tale.titled = not record.is_empty()
+		tale.record = record
 	layer.add_child(tale)
 	hud.visible = false
 	await tale.finished
@@ -163,6 +165,76 @@ func shutdown() -> void:
 	await _unseal()
 
 
+## 실전의 마왕을 처음 쓰러뜨렸다: 눈이 감기고, 아침이 밝고, 두루마리가 이야기를 맺는다. 다시 깼을 때는 finish로 끝난다
+func ending(king: King) -> void:
+	_moving = true
+	player.control = false
+	hud.visible = false
+	room.done = true
+	var scene := Ending.new()
+	var layer := _stage(scene)
+	Game.sfx("slice", 2.0, 0.0, 0.7)
+	Game.sfx("hit_big", 0.0, 0.0, 0.8)
+	Game.sfx("boom", -4.0, 0.0, 0.7)
+	Game.shake(1.0)
+	fx.star(king.center(), 3.4, Color("fff6c8"))
+	fx.slit(king.center() + Vector2(-620, 230), king.center() + Vector2(620, -230))
+	Game.hitstop(0.75) # 마지막 일격에서 화면이 멈춘다
+	_focus = Vector2((king.position.x * 2 + player.position.x) / 3, king.position.y - 150)
+	create_tween().tween_property(self, "_lens", 1.3, 1.6).set_trans(Tween.TRANS_SINE)
+	await scene.rest(0.5)
+	player.invincible = 0.0
+	player.velocity.x = 0.0
+	player._face(1 if king.position.x > player.position.x else -1)
+	for i in 3: # 비틀거린다
+		if scene.over:
+			break
+		king._quake = 0.3
+		king._quake_size = 9.0
+		fx.burst(king.center() + Vector2(randf_range(-70, 70), randf_range(-60, 60)), Color("ff5a6a"), 8)
+		Game.sfx("crunch", -8.0, 0.1, 0.7)
+		await scene.rest(0.5)
+	if not scene.over:
+		await _blink(1.0, 0.0, 0.25)
+		scene._t = 0.0
+		_blink(0.0, 1.0, 0.3)
+		await scene.look()
+	for p in room.get_children():
+		if p is Pickup:
+			p.queue_free()
+	add_eyes_of(king)
+	if not scene.over:
+		_lens = 1.0
+		_focus = Vector2(sky.frame_moon((king.position.x + player.position.x) / 2, 640.0 - absf(king.position.x - player.position.x) / 2), king.position.y - 230) # 하늘의 눈이 잘 보이는 자리
+		camera.position = _target()
+		king.fade_away()
+		var morning := create_tween()
+		morning.tween_interval(1.1) # 흰 빛이 걷힌 다음에 하늘의 눈이 감긴다
+		morning.tween_property(sky, "dawn", 1.0, 5.2).set_trans(Tween.TRANS_SINE)
+		await scene.rest(7.6)
+	await _blink(1.0, 0.0, 0.4)
+	_focus = Vector2.INF
+	_lens = 1.0
+	cut = null
+	layer.queue_free()
+	_blink(0.0, 1.0, 0.4)
+	await _scroll(Story.FINALE, Game.record())
+	Game.saved.hard_cleared = true
+	Game.saved.ended = true
+	Game.move_on("camp", "home")
+	_enter("camp", "home")
+	Game.store()
+	player.control = false
+	await _blink(0.0, 1.0, 0.8)
+	_moving = false
+	hud.talk(Story.DAWN)
+
+
+## 터지지 않고 사라지는 마왕의 눈구슬은 바로 챙긴다
+func add_eyes_of(king: King) -> void:
+	Game.add_eyes(king._eyes())
+
+
 ## 실전 철문의 잠금이 풀리는 것을 보여 준다
 func _unseal() -> void:
 	player.control = false
@@ -243,10 +315,14 @@ func _enter(id: String, reward: String) -> void:
 		remove_child(room)
 		room.queue_free()
 	fx.clear()
+	sky.moon = -99
+	sky.dawn = float(id == "camp" and Game.saved.ended) # 마왕이 사라진 뒤로 준비 장소는 아침이다
 	room = (load("res://rooms/%s.tscn" % id) as PackedScene).instantiate()
 	room.reward = reward
 	add_child(room)
 	move_child(room, 0)
+	if sky.dawn > 0.0:
+		Villager.gather(room)
 	player.arrive()
 	player.place(room.get_node("Start").position)
 	player.control = true
