@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>니유 : The Eye Slayer</title>
+<meta name="description" content="눈까리 군대를 베어 나가는 횡스크롤 액션 게임">
+<meta property="og:title" content="니유 : The Eye Slayer">
+<meta property="og:description" content="눈까리 군대를 베어 나가는 횡스크롤 액션 게임">
+<meta name="theme-color" content="#1a0f24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="니유">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root { --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1a0f24; touch-action: none;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+	font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #3a2018; word-break: keep-all; }
+#canvas { display: block; outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+	background: #1a0f24 url(paper.jpg) center / cover; cursor: pointer; transition: opacity .45s; }
+#cover.gone { opacity: 0; pointer-events: none; }
+#logo { width: min(74vw, 125vh, 820px); }
+#foot { height: 116px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+#bar { width: min(46vw, 340px); height: 10px; border: 2px solid #4a2a20; background: #cdb58a; }
+#fill { height: 100%; width: 0; background: #b0201e; }
+#say { font-weight: 700; font-size: 19px; }
+#cover.ready #say { animation: beat 1.3s ease-in-out infinite; }
+#cover.ready #bar { display: none; }
+@keyframes beat { 50% { opacity: .45; } }
+#install { display: none; font: inherit; font-weight: 700; font-size: 15px; color: #fff3dc; background: #7a1f22; border: 2px solid #3a1512; padding: 9px 20px; min-height: 44px; cursor: pointer; }
+#hint { display: none; position: fixed; inset: 0; z-index: 4; background: rgba(20,10,28,.86); color: #fff3dc; align-items: center; justify-content: center; text-align: center; font-size: 18px; line-height: 1.8; padding: 24px; }
+#turn { display: none; position: fixed; inset: 0; z-index: 3; background: #1a0f24; color: #fff3dc; flex-direction: column; align-items: center; justify-content: center; gap: 22px; font-weight: 700; font-size: 20px; }
+#turn i { width: 54px; height: 92px; border: 5px solid #fff3dc; border-radius: 12px; animation: tip 1.8s ease-in-out infinite; }
+@keyframes tip { 0%, 25% { transform: none; } 65%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+@media (max-height: 420px) { #logo { width: min(66vw, 118vh); } #foot { height: 100px; } }
+@media (prefers-reduced-motion: reduce) { #cover.ready #say, #turn i { animation: none; } }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="neeyu.icon.png" />
+<link rel="apple-touch-icon" href="neeyu.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">이 브라우저에서는 게임을 열 수 없습니다.</canvas>
+<div id="cover">
+	<img id="logo" src="logo.webp" alt="니유 The Eye Slayer">
+	<div id="foot">
+		<div id="bar"><div id="fill"></div></div>
+		<div id="say" role="status">불러오는 중</div>
+		<button id="install" type="button">앱으로 설치</button>
+	</div>
+</div>
+<div id="turn"><i></i>휴대폰을 가로로 돌려 주세요</div>
+<div id="hint" role="dialog"></div>
+<noscript>게임을 하려면 자바스크립트를 켜 주세요.</noscript>
+<script src="vc2c816d77c/neeyu.js"></script>
+<script>
+const CONFIG = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "vc2c816d77c/neeyu", "experimentalVK": false, "fileSizes": {"vc2c816d77c/neeyu.pck": 52972256, "vc2c816d77c/neeyu.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4, "mainPack": "vc2c816d77c/neeyu.pck", "serviceWorker": ""};
+const SIZES = CONFIG.fileSizes || {};
+const $ = (id) => document.getElementById(id);
+const say = (text) => { $('say').textContent = text; };
+const touchy = matchMedia('(pointer: coarse)').matches;
+const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+// 설치. 안드로이드·PC 크롬은 단추로, 아이폰은 방법만 알려 줄 수 있다
+let offer = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; if (!installed) $('install').style.display = 'block'; });
+window.addEventListener('appinstalled', () => { offer = null; $('install').style.display = 'none'; });
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (apple && !installed) $('install').style.display = 'block';
+$('install').addEventListener('click', async (e) => {
+	e.stopPropagation();
+	if (offer) {
+		offer.prompt();
+		await offer.userChoice;
+		offer = null;
+		$('install').style.display = 'none';
+	} else {
+		$('hint').innerHTML = '공유 단추를 누르고 <b>홈 화면에 추가</b>를 고르면<br>앱처럼 전체 화면으로 열립니다.<br><br>두드리면 닫힙니다';
+		$('hint').style.display = 'flex';
+	}
+});
+$('hint').addEventListener('click', () => { $('hint').style.display = 'none'; });
+
+// 전체 화면은 손가락을 뗄 때만 켤 수 있어서, 거절되면 다음에 뗄 때 다시 해 본다
+async function full(toggle) {
+	const page = document.documentElement;
+	if (toggle && document.fullscreenElement) return document.exitFullscreen();
+	if (!page.requestFullscreen || document.fullscreenElement) return;
+	await page.requestFullscreen({ navigationUI: 'hide' });
+	try { await screen.orientation.lock('landscape'); } catch (e) { /* 돌리기 잠금이 없는 기기 */ }
+}
+window.neeyuFull = (toggle) => {
+	full(toggle).catch(() => addEventListener('pointerup', () => full(false).catch(() => {}), { once: true }));
+};
+
+const engine = new Engine(CONFIG);
+let ready = false;
+function fail(err) {
+	console.error(err);
+	$('bar').style.display = 'none';
+	say('불러오지 못했습니다. 새로 고쳐 주세요');
+}
+async function begin() {
+	if (!ready) return;
+	ready = false;
+	if (touchy && !installed) full(false).catch(() => {});
+	say('시작합니다');
+	await new Promise((r) => setTimeout(r, 60));
+	try {
+		await engine.start({ args: ['--main-pack', CONFIG.mainPack] });
+		$('canvas').focus();
+		$('cover').classList.add('gone');
+		setTimeout(() => $('cover').remove(), 600);
+	} catch (err) { fail(err); }
+}
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) {
+	$('bar').style.display = 'none';
+	say('이 브라우저에서는 열 수 없습니다. 크롬이나 사파리 새 버전으로 열어 주세요');
+} else {
+	const total = Object.values(SIZES).reduce((a, b) => a + b, 0);
+	let done = false;
+	engine.config.update({ onProgress: (now, all) => {
+		if (done) return;
+		const rate = Math.min(1, now / (all || total || 1));
+		$('fill').style.width = (rate * 100).toFixed(1) + '%';
+		say(rate < 1 ? '불러오는 중 ' + Math.floor(rate * 100) + '%' : '준비하는 중');
+	} });
+	Promise.all([engine.init(CONFIG.executable), engine.preloadFile(CONFIG.mainPack, CONFIG.mainPack, SIZES[CONFIG.mainPack])]).then(() => {
+		ready = done = true;
+		$('cover').classList.add('ready');
+		say(touchy ? '화면을 두드리면 시작합니다' : '클릭하거나 아무 키나 누르면 시작합니다');
+		$('cover').addEventListener('click', begin);
+		addEventListener('keydown', begin, { once: true });
+	}, fail);
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.warn(e));
+</script>
+</body>
+</html>
+
