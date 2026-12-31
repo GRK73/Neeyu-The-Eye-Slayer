@@ -222,7 +222,7 @@ func _draw() -> void:
 		return
 	# 훈련장에서는 지금 쓸 단추가 빛난다
 	var lesson: Node = Game.main.room.get_node_or_null("Training") if Game.main.room else null
-	var ask: Array = lesson.STEPS[lesson.step][1] if lesson and lesson.step < lesson.STEPS.size() else []
+	var ask: Array = lesson.lesson()[1] if lesson else []
 	# 막대
 	var held := _fingers.values().has("stick")
 	draw_circle(_base, 128, Color(0.1, 0.06, 0.18, 0.34))
@@ -265,7 +265,7 @@ func _button(action: String, ask: bool) -> void:
 	var dim := action == "potion" and Game.potions == 0
 	draw_circle(at, r + 5, Color(Fx.LINE, 0.5))
 	draw_circle(at, r, Color(0.16, 0.1, 0.28, 0.5) if not down else Color(tint, 0.62))
-	draw_arc(at, r, -PI / 2, -PI / 2 + TAU * (1 - wait), 48, Color(tint, 0.3 if dim else 0.95 if wait <= 0 else 0.6), 6)
+	draw_arc(at, r, -PI / 2, -PI / 2 + TAU * (1 - wait), 48, Color(tint, 0.5 if dim else 0.95 if wait <= 0 else 0.6), 6)
 	if ask and not down:
 		draw_arc(at, r + 12 + 5 * sin(_clock * 7), 0, TAU, 48, Color("ffe27a", 0.85), 7)
 	var icon: Texture2D = null
@@ -280,12 +280,12 @@ func _button(action: String, ask: bool) -> void:
 		"potion": icon = _icons.potion
 	if icon:
 		var h := r * (1.12 if action == "attack" else 1.0)
-		draw_texture_rect(icon, Rect2(at - Vector2(h, h) * 0.5 - Vector2(0, r * 0.16), Vector2(h, h)), false, Color(1, 1, 1, 0.3 if dim else 0.95))
+		draw_texture_rect(icon, Rect2(at - Vector2(h, h) * 0.5 - Vector2(0, r * 0.16), Vector2(h, h)), false, Color(1, 1, 1, 0.55 if dim else 0.95))
 	else:
 		_sign(action, at - Vector2(0, r * 0.16), r * 0.4, 0.22 if left > 0.05 else 0.95)
 	if left > 0.05:
 		_write(at + Vector2(0, 4), "%.1f" % left if action == "skill" else "%d" % ceili(left), 38)
-	_write(at + Vector2(0, r * 0.74), under, 24 if r > 70 else 21, Color(1, 1, 1, 0.45 if dim or wait > 0 else 0.96))
+	_write(at + Vector2(0, r * 0.74), under, 24 if r > 70 else 21, Color(1, 1, 1, 0.65 if dim or wait > 0 else 0.96))
 	if action == "attack" and Game.level > 0:
 		_write(at + Vector2(r * 0.62, -r * 0.6), "+%d" % Game.level, 28, Weapons.glow().lerp(Color.WHITE, 0.25))
 	for i in int(info.get("clip", 0)) if action == "attack" else 0: # 눈총에 남은 발

@@ -16,7 +16,7 @@ const STEPS := [
 	["새 무기", ["interact"], "받침대로 가서 망치를 집자. 무기는 두 개까지 든다", 1, Vector2(67.5, 15.4)],
 	["무기 교체", ["swap"], "바꿔 드는 순간 교체 스킬이 함께 나간다", 1, Vector2(71.5, 17)],
 	["연계", ["attack", "attack", "attack", "→", "swap"], "세 번 넘게 맞히고 바로 바꾸면 두 무기의 힘이 겹친다", 1, Vector2(71.5, 17)],
-	["물약", ["potion"], "다친 몸을 고친다. 전투에서는 아껴 쓰자", 1, Vector2.ZERO],
+	["물약", ["potion"], "다쳤을 때 마시면 체력이 찬다", 1, Vector2(78, 17)],
 	["실전 연습", ["attack", "skill", "dash", "swap"], "배운 것을 모두 써서 눈까리들을 쓰러뜨리자", 5, Vector2.ZERO],
 ]
 const OPENS := {5: 0, 7: 1, 10: 2} ## 이 단계를 마치면 열리는 격벽
@@ -40,6 +40,7 @@ var _shot: Danger
 var _shot_hp := 0.0
 var _gap := 1.0 ## 다음 붉은 자리까지
 var _wave := 0
+var _potion: Pickup ## 물약 단계에 놓아 두는 물약
 var _note := ""
 var _panel := Control.new()
 var _walls: Array[Shutter] = []
@@ -108,12 +109,16 @@ func _check(p: Player, delta: float) -> void:
 		9: _pass(p.rig.current == &"swap" and _was != &"swap")
 		10: _pass(not p._echo.is_empty() and _last > 1.0)
 		11:
-			if not _begun and at.x > 77.5 * 64:
+			if not _begun and Game.potions == 0 and _potion == null: # 바닥에 놓인 물약을 주워서 마셔 본다
+				_potion = Pickup.new()
+				_potion.kind = "heal"
+				_potion.position = Vector2(STEPS[11][4].x * 64, FLOOR - 52)
+				_potion._resting = true
+				get_parent().add_child(_potion)
+				(_potion.get_node("Art") as Sprite2D).scale = Vector2.ONE * 1.25
+			if not _begun and Game.potions > 0:
 				_begun = true
 				Game.hp = minf(Game.hp, 50.0)
-				Game.potions = 1
-				Game.main.fx.say(p.center() + Vector2(0, -110), "물약을 받았다", Color("b8ffd0"))
-				Game.sfx("coin", -4.0)
 			_pass(_begun and Game.potions == 0)
 		12:
 			if not _begun and at.x > 80 * 64:
@@ -206,8 +211,14 @@ func _draw() -> void:
 	if _rest > 0.0 or Game.main.hud.talking():
 		return
 	var at := Vector2(95.4, 17) if step >= STEPS.size() else STEPS[step][4] as Vector2
-	if not _begun and step in [11, 12]:
-		at = Vector2(79 if step == 11 else 82, 17)
+	if step == 12 and not _begun:
+		at = Vector2(82, 17)
+	elif step == 11:
+		if _begun:
+			return
+		var c := Vector2(at.x * 64, FLOOR - 64) # 놓인 물약 뒤에서 빛난다
+		for i in 3:
+			draw_circle(c, 78.0 - i * 20 + 5 * sin(_clock * 4), Color(0.49, 1, 0.66, 0.13))
 	if at == Vector2.ZERO:
 		return
 	if absf(at.x * 64 - Game.main.player.position.x) < 90 and step not in [0, 1, 2]: # 다 왔으면 설명을 가리지 않는다
@@ -229,12 +240,21 @@ func _long(text: String, px: int) -> float:
 	return Game.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
+## 지금 할 일 [이름, 누를 키, 글, 몇 번]. 물약은 줍기 전에는 누를 키가 없다
+func lesson() -> Array:
+	if step >= STEPS.size():
+		return ["훈련 끝", ["interact"], "문을 열고 준비 장소로 가자", 0]
+	if step == 11 and not _begun:
+		return ["물약", [], "앞에 놓인 물약을 줍자. 다가가면 저절로 줍는다", 1]
+	return STEPS[step]
+
+
 ## 위쪽 판: 몇 번째인지, 누를 키, 할 일. 키는 바꾼 대로 나오고, 누르고 있으면 들어간다
 func _draw_panel() -> void:
 	if Game.main.hud.talking() or Game.main.tale:
 		return
 	var over := step >= STEPS.size()
-	var now: Array = ["훈련 끝", ["interact"], "문을 열고 준비 장소로 가자", 0] if over else STEPS[step]
+	var now := lesson()
 	var keys := 0.0
 	for k: String in now[1]:
 		keys += _cap_wide(k) + 12
@@ -258,7 +278,7 @@ func _draw_panel() -> void:
 	x = box.position.x + 36
 	for k: String in now[1]:
 		x += _cap(k, Vector2(x, box.position.y + 66)) + 12
-	x += 18
+	x += 18 if now[1] else 0
 	x += _write(Vector2(x, box.position.y + 102), now[2], 30) + 20
 	for i in now[3] if now[3] > 1 else 0:
 		_panel.draw_circle(Vector2(x + 15 + i * 34, box.position.y + 92), 13, Fx.LINE)
